@@ -10,10 +10,8 @@ GPS_PINGS = [
 def collect_gps(ping_number):
     return GPS_PINGS[ping_number % len(GPS_PINGS)]
 
-
 def within_geofence(pos):
     return 0.0 <= pos <= 2.0
-
 
 def find_next_stop(pos):
 
@@ -22,13 +20,11 @@ def find_next_stop(pos):
             return STOPS[i], STOP_POSITIONS[i]
     return STOPS[0], STOP_POSITIONS[0]
 
-
 def calculate_eta(bus_pos, stop_pos, speed):
 
     distance = abs(stop_pos - bus_pos)
     eta = (distance / speed) * 60
     return round(distance, 2), round(eta, 1)
-
 
 def display_dashboard(bus_id, bus_pos, next_stop, distance, eta):
     print("\n--- LIVE SHUTTLE DASHBOARD ---")
