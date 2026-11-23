@@ -3,22 +3,20 @@ STOPS = ["Gerbang Utama", "Rektorat", "GKU", "Asrama"]
 STOP_POSITIONS = [0.0, 0.5, 1.0, 1.5] 
 
 GPS_PINGS = [
-    {"bus": "ITB-01", "pos": 5.0, "speed": 15.0},   # Outside campus (No)
-    {"bus": "ITB-01", "pos": 0.3, "speed": 15.0},   # Inside campus (Yes)
+    {"bus": "ITB-01", "pos": 5.0, "speed": 15.0},  
+    {"bus": "ITB-01", "pos": 0.3, "speed": 15.0},   
 ]
 
 def collect_gps(ping_number):
-    "Box 1: Collect shuttle GPS data."
     return GPS_PINGS[ping_number % len(GPS_PINGS)]
 
 
 def within_geofence(pos):
-    "Decision 1: Check if shuttle is within campus geofence (0.0 to 2.0 km)."
     return 0.0 <= pos <= 2.0
 
 
 def find_next_stop(pos):
-    "Box 2: Identify current position & next stop from route registry."
+
     for i in range(len(STOP_POSITIONS)):
         if STOP_POSITIONS[i] > pos:
             return STOPS[i], STOP_POSITIONS[i]
@@ -26,14 +24,13 @@ def find_next_stop(pos):
 
 
 def calculate_eta(bus_pos, stop_pos, speed):
-    "Box 3: Calculate distance & estimate time of arrival (ETA in minutes)."
+
     distance = abs(stop_pos - bus_pos)
     eta = (distance / speed) * 60
     return round(distance, 2), round(eta, 1)
 
 
 def display_dashboard(bus_id, bus_pos, next_stop, distance, eta):
-    "Box 4 & 5: Update, store, and display live location & ETA."
     print("\n--- LIVE SHUTTLE DASHBOARD ---")
     print("Bus ID    :", bus_id)
     print("Position  :", bus_pos, "km mark")
