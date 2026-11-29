@@ -1,11 +1,6 @@
 import os
 import random
 
-
-# ==========================================
-# CAMPUS CIRCULAR ROUTE DATA (SCALED FOR ITB JATINANGOR)
-# ==========================================
-STOPS = ["Entrance Gate", "GKU 2", "GKU 3"]
 STOP_MARKS = [0.0, 2.5, 5.5]      # Travel time marks along the loop (minutes)
 TOTAL_LOOP_MINS = 8.0             # Total duration for 1 full circular loop (minutes)
 
