@@ -7,7 +7,6 @@ TOTAL_LOOP_MINS = 8.0
 session_history = []
 
 def display_main_menu():
-    """Menampilkan Main Menu utama dengan 3 pilihan."""
     print("\n================================================================================")
     print("                      Welcome to Shuttle Assistant Program                      ")
     print("================================================================================")
@@ -23,7 +22,6 @@ def display_main_menu():
         print("Invalid input. Please enter 1, 2, or 3.")
 
 def display_about_page():
-    """Menampilkan penjelasan program dalam satu paragraf."""
     print("\n================================================================================")
     print("                          ABOUT SHUTTLE ITB JATINANGOR                          ")
     print("================================================================================")
@@ -36,7 +34,6 @@ def display_about_page():
     input("\nPress Enter to return to Main Menu...")
 
 def get_user_location():
-    """Menampilkan rute 1 garis dan meminta input lokasi halte pengguna."""
     print("\n================================================================================")
     print("                          SELECT YOUR CURRENT LOCATION                          ")
     print("================================================================================")
@@ -64,7 +61,6 @@ def get_user_location():
 
 
 def get_bus_nearest_stop(bus_pos):
-    """Mencari halte yang posisinya paling dekat dengan bus saat ini."""
     nearest_stop = STOPS[0]
     shortest_diff = 999.0
 
@@ -85,7 +81,6 @@ def get_bus_nearest_stop(bus_pos):
 
 
 def get_bus_next_stop_info(bus_pos):
-    """Menentukan halte tujuan berikutnya (next stop) dan estimasi waktu tiba bus ke sana."""
     if bus_pos >= 0.0 and bus_pos < 2.5:
         next_stop = "GKU 2"
         next_stop_mark = 2.5
@@ -103,7 +98,6 @@ def get_bus_next_stop_info(bus_pos):
 
 
 def calculate_travel_between_stops(from_mark, to_mark):
-    """Menghitung waktu tempuh shuttle dari satu halte ke halte tujuan."""
     if to_mark >= from_mark:
         return round(to_mark - from_mark, 1)
     else:
@@ -111,7 +105,6 @@ def calculate_travel_between_stops(from_mark, to_mark):
 
 
 def display_simulation_output(user_stop_idx, bus_pos):
-    """Menghitung dan menampilkan estimasi waktu tiba shuttle serta saran jalan kaki."""
     user_stop_name = STOPS[user_stop_idx]
     user_stop_mark = STOP_MARKS[user_stop_idx]
 
