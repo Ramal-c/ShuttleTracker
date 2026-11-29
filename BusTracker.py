@@ -1,80 +1,74 @@
+# ==========================================
+# DATA HALTE & POSISI SHUTTLE
+# ==========================================
+HALTE = ["Entrance Gate", "GKU 2", "GKU 3"]
+POSISI_HALTE = [0.0, 1.0, 2.5]  # Posisi tiap halte dalam kilometer (km)
+PANJANG_RUTE = 3.0              # Total jarak 1 putaran rute kampus (km)
 
-STOPS = ["Gerbang Utama", "Rektorat", "GKU", "Asrama"]
-STOP_POSITIONS = [0.0, 0.5, 1.0, 1.5] 
+# Simulasi posisi shuttle saat ini (baru melewati Entrance Gate di km 0.2)
+posisi_shuttle = 0.2
+kecepatan_shuttle = 12.0        # Kecepatan rata-rata shuttle (km/jam)
 
-GPS_PINGS = [
-    {"bus": "ITB-01", "pos": 5.0, "speed": 15.0},  
-    {"bus": "ITB-01", "pos": 0.3, "speed": 15.0},   
-]
 
-def collect_gps(ping_number):
-    return GPS_PINGS[ping_number % len(GPS_PINGS)]
+# ==========================================
+# FUNGSI-FUNGSI PROGRAM (def)
+# ==========================================
+def ambil_input_lokasi():
+    """Meminta user memilih lokasi di Entrance Gate, GKU 2, atau GKU 3."""
+    print("Daftar Halte Shuttle:")
+    print("1. Entrance Gate")
+    print("2. GKU 2")
+    print("3. GKU 3")
 
-def within_geofence(pos):
-    return 0.0 <= pos <= 2.0
+    while True:
+        pilihan = input("\nMasukkan lokasi kamu (Entrance Gate / GKU 2 / GKU 3): ").strip().lower()
 
-def find_next_stop(pos):
+        if pilihan in ["1", "entrance gate"]:
+            return 0
+        elif pilihan in ["2", "gku 2"]:
+            return 1
+        elif pilihan in ["3", "gku 3"]:
+            return 2
+        else:
+            print("Input tidak sesuai. Ketik Entrance Gate, GKU 2, atau GKU 3.")
 
-    for i in range(len(STOP_POSITIONS)):
-        if STOP_POSITIONS[i] > pos:
-            return STOPS[i], STOP_POSITIONS[i]
-    return STOPS[0], STOP_POSITIONS[0]
 
-def calculate_eta(bus_pos, stop_pos, speed):
+def hitung_eta(posisi_bus, posisi_tujuan, kecepatan):
+    """Menghitung jarak tempuh rute memutar dan estimasi kedatangan (menit)."""
+    if posisi_tujuan >= posisi_bus:
+        jarak = posisi_tujuan - posisi_bus
+    else:
+        # Jika shuttle sudah melewati halte user, shuttle memutar 1 putaran penuh
+        jarak = (PANJANG_RUTE - posisi_bus) + posisi_tujuan
 
-    distance = abs(stop_pos - bus_pos)
-    eta = (distance / speed) * 60
-    return round(distance, 2), round(eta, 1)
+    eta_menit = (jarak / kecepatan) * 60
+    return round(jarak, 2), round(eta_menit, 1)
 
-def display_dashboard(bus_id, bus_pos, next_stop, distance, eta):
-    print("\n--- LIVE SHUTTLE DASHBOARD ---")
-    print("Bus ID    :", bus_id)
-    print("Position  :", bus_pos, "km mark")
-    print("Next Stop :", next_stop, f"({distance} km away)")
-    print("Est. ETA  :", eta, "minutes")
-    print("--------------------------------\n")
 
+def tampilkan_hasil(nama_halte, jarak, eta):
+    """Menampilkan ETA dan memberi saran jalan kaki jika lebih dari 10 menit."""
+    print("\n--- ESTIMASI KEDATANGAN SHUTTLE ---")
+    print(f"Lokasi Kamu      : {nama_halte}")
+    print(f"Jarak Shuttle    : {jarak} km")
+    print(f"Estimasi Arrival : {eta} menit")
+
+    if eta > 10:
+        print("Saran            : Waktu tunggu > 10 menit. Disarankan untuk JALAN KAKI.")
+    else:
+        print("Saran            : Shuttle segera tiba. Silakan menunggu di halte.")
+    print("-----------------------------------")
+
+
+# ==========================================
+# PROGRAM UTAMA
+# ==========================================
 def main():
-    print("=== START ===")
+    indeks_halte = ambil_input_lokasi()
+    nama_halte = HALTE[indeks_halte]
+    posisi_tujuan = POSISI_HALTE[indeks_halte]
 
-    attempt = 0
-    while True:
-        gps = collect_gps(attempt)
-        print(f"Checking GPS for {gps['bus']} at {gps['pos']} km...")
+    jarak, eta = hitung_eta(posisi_shuttle, posisi_tujuan, kecepatan_shuttle)
+    tampilkan_hasil(nama_halte, jarak, eta)
 
-        if within_geofence(gps["pos"]):
-            print("-> Within campus geofence: YES")
-            break
-        else:
-            print("-> Within campus geofence: NO (Re-collecting...)\n")
-            attempt += 1
-
-    next_stop_name, next_stop_pos = find_next_stop(gps["pos"])
-    distance, eta = calculate_eta(gps["pos"], next_stop_pos, gps["speed"])
-
-    display_dashboard(gps["bus"], gps["pos"], next_stop_name, distance, eta)
-
-    while True:
-        print("Stops: 0 = Gerbang Utama, 1 = Rektorat, 2 = GKU, 3 = Asrama")
-        choice = int(input("Select your nearest stop (0-3): "))
-
-        selected_name = STOPS[choice]
-        selected_pos = STOP_POSITIONS[choice]
-        _, user_eta = calculate_eta(gps["pos"], selected_pos, gps["speed"])
-
-        print(f"ETA to {selected_name}: {user_eta} minutes.")
-
-        if user_eta <= 3.0:
-            print("-> Is shuttle arriving soon? YES!")
-            print(f"-> User prepares at {selected_name} bus stop.")
-            break
-        else:
-            print("-> Is shuttle arriving soon? NO (> 3 mins).")
-            again = input("Monitor ETA again (y) or choose alternative transport (n)? ")
-            if again.lower() == "n":
-                print("-> User chooses alternative transport.")
-                break
-
-    print("=== END ===")
 
 main()
