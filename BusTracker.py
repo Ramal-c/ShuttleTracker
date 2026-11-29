@@ -14,6 +14,7 @@ def clear_screen():
     """Clears the terminal screen across macOS, Linux, and Windows."""
     os.system('cls' if os.name == 'nt' else 'clear')
 
+
 def display_main_menu():
     """
     MAIN MENU:
