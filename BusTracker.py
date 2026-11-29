@@ -1,74 +1,81 @@
 # ==========================================
-# DATA HALTE & POSISI SHUTTLE
+# DATA: Route & Shuttle Info
 # ==========================================
-HALTE = ["Entrance Gate", "GKU 2", "GKU 3"]
-POSISI_HALTE = [0.0, 1.0, 2.5]  # Posisi tiap halte dalam kilometer (km)
-PANJANG_RUTE = 3.0              # Total jarak 1 putaran rute kampus (km)
+STOPS = ["Entrance Gate", "GKU 2", "GKU 3"]
+STOP_POSITIONS = [0.0, 1.0, 2.5]  # Distance in km
+TOTAL_ROUTE_KM = 3.0
 
-# Simulasi posisi shuttle saat ini (baru melewati Entrance Gate di km 0.2)
-posisi_shuttle = 0.2
-kecepatan_shuttle = 12.0        # Kecepatan rata-rata shuttle (km/jam)
+shuttle_pos = 0.2     # Shuttle is currently 0.2 km past Entrance Gate
+shuttle_speed = 12.0  # Speed in km/h
 
 
 # ==========================================
-# FUNGSI-FUNGSI PROGRAM (def)
+# FUNCTIONS (def)
 # ==========================================
-def ambil_input_lokasi():
-    """Meminta user memilih lokasi di Entrance Gate, GKU 2, atau GKU 3."""
-    print("Daftar Halte Shuttle:")
+def get_user_stop():
+    print("\n=== ITB Shuttle Tracker ===")
     print("1. Entrance Gate")
     print("2. GKU 2")
     print("3. GKU 3")
+    print("================\n0. Exit program")
 
     while True:
-        pilihan = input("\nMasukkan lokasi kamu (Entrance Gate / GKU 2 / GKU 3): ").strip().lower()
-
-        if pilihan in ["1", "entrance gate"]:
+        choice = input("\nWhere are you? (0-3 or stop name): ").strip().lower()
+        if choice in ["0", "exit program"]:
+            return -1
+        elif choice in ["1", "entrance gate"]:
             return 0
-        elif pilihan in ["2", "gku 2"]:
+        elif choice in ["2", "gku 2"]:
             return 1
-        elif pilihan in ["3", "gku 3"]:
+        elif choice in ["3", "gku 3"]:
             return 2
-        else:
-            print("Input tidak sesuai. Ketik Entrance Gate, GKU 2, atau GKU 3.")
+        print("Invalid input. Please enter 0, 1, 2, or 3.")
 
 
-def hitung_eta(posisi_bus, posisi_tujuan, kecepatan):
-    """Menghitung jarak tempuh rute memutar dan estimasi kedatangan (menit)."""
-    if posisi_tujuan >= posisi_bus:
-        jarak = posisi_tujuan - posisi_bus
+def calculate_eta(bus_pos, target_pos, speed):
+    if target_pos >= bus_pos:
+        distance = target_pos - bus_pos
     else:
-        # Jika shuttle sudah melewati halte user, shuttle memutar 1 putaran penuh
-        jarak = (PANJANG_RUTE - posisi_bus) + posisi_tujuan
+        distance = (TOTAL_ROUTE_KM - bus_pos) + target_pos
 
-    eta_menit = (jarak / kecepatan) * 60
-    return round(jarak, 2), round(eta_menit, 1)
+    eta = (distance / speed) * 60
+    return round(distance, 2), round(eta, 1)
 
 
-def tampilkan_hasil(nama_halte, jarak, eta):
-    """Menampilkan ETA dan memberi saran jalan kaki jika lebih dari 10 menit."""
-    print("\n--- ESTIMASI KEDATANGAN SHUTTLE ---")
-    print(f"Lokasi Kamu      : {nama_halte}")
-    print(f"Jarak Shuttle    : {jarak} km")
-    print(f"Estimasi Arrival : {eta} menit")
+def show_result(stop_name, distance, eta):
+    print("\n--- Arrival Info ---")
+    print(f"Location : {stop_name}")
+    print(f"Distance : {distance} km")
+    print(f"ETA      : {eta} mins")
 
     if eta > 10:
-        print("Saran            : Waktu tunggu > 10 menit. Disarankan untuk JALAN KAKI.")
+        print("Advice   : Wait time > 10 mins. Walking is recommended.")
     else:
-        print("Saran            : Shuttle segera tiba. Silakan menunggu di halte.")
-    print("-----------------------------------")
+        print("Advice   : Shuttle is close. Please wait at the stop.")
+    print("--------------------")
 
 
 # ==========================================
-# PROGRAM UTAMA
+# MAIN PROGRAM
 # ==========================================
 def main():
-    indeks_halte = ambil_input_lokasi()
-    nama_halte = HALTE[indeks_halte]
-    posisi_tujuan = POSISI_HALTE[indeks_halte]
+    while True:
+        stop_index = get_user_stop()
 
-    jarak, eta = hitung_eta(posisi_shuttle, posisi_tujuan, kecepatan_shuttle)
-    tampilkan_hasil(nama_halte, jarak, eta)
+        if stop_index == -1:
+            print("Goodbye!")
+            break
+
+        stop_name = STOPS[stop_index]
+        target_pos = STOP_POSITIONS[stop_index]
+
+        distance, eta = calculate_eta(shuttle_pos, target_pos, shuttle_speed)
+        show_result(stop_name, distance, eta)
+
+        back = input("\nBack to main menu? (y/n): ").strip().lower()
+        if back != "y":
+            print("Goodbye!")
+            break
 
 
 main()
