@@ -1,176 +1,212 @@
-import time
 import os
-
-STOPS = ["Entrance Gate", "GKU 2", "GKU 3"]
-STOP_POSITIONS = [0.0, 1.0, 2.4]  # Posisi halte dalam rute memutar (km)
-TOTAL_LOOP_KM = 3.0               # Total jarak 1 putaran kampus (km)
-
-SHUTTLE_ID = "ITB-JTN-01"
-shuttle_pos = 0.2                 # Posisi shuttle saat ini (0.2 km setelah Entrance Gate)
-shuttle_speed = 12.0              # Kecepatan rata-rata shuttle (km/jam)
-check_history = []                # Menyimpan riwayat pengecekan user
+import random
 
 
 # ==========================================
-# FUNGSI TAMPILAN & UX (def)
+# CAMPUS CIRCULAR ROUTE DATA (SCALED FOR ITB JATINANGOR)
+# ==========================================
+STOPS = ["Entrance Gate", "GKU 2", "GKU 3"]
+STOP_MARKS = [0.0, 2.5, 5.5]      # Travel time marks along the loop (minutes)
+TOTAL_LOOP_MINS = 8.0             # Total duration for 1 full circular loop (minutes)
+
+session_history = []
+
+
+# ==========================================
+# HELPER FUNCTIONS (def)
 # ==========================================
 def clear_screen():
-    """Membersihkan layar terminal (kompatibel untuk macOS, Linux, dan Windows)."""
+    """Clears the terminal screen across macOS, Linux, and Windows."""
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def main_menu():
-    """Menampilkan halaman utama program."""
+def display_main_menu():
+    """
+    MAIN MENU:
+    Displays the single-line route and provides 2 options:
+    1. Start / Calculate Shuttle Arrival Estimate
+    2. Exit Program
+    """
     clear_screen()
-    time.sleep(0.3)
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    print('       WELCOME TO ITB JATINANGOR CAMPUS SHUTTLE TRACKING SYSTEM (LIVE)          ')
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    time.sleep(0.4)
-    print('\nPlease select an option below:')
-    time.sleep(0.2)
-    print('1. Check Shuttle Arrival (ETA)')
-    time.sleep(0.2)
-    print('2. View Live Route & Stop Table')
-    time.sleep(0.2)
-    print('3. Exit Program\n')
-    time.sleep(0.2)
-    return input('Enter menu number: ').strip()
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("                 ITB JATINANGOR SHUTTLE TRACKING SIMULATION                     ")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("\n  Route : [Entrance Gate] ---> [GKU 2] ---> [GKU 3] ---> [Entrance Gate]\n")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("\nMain Menu:")
+    print("  1. Check Shuttle Arrival Estimate")
+    print("  2. Exit Program")
+
+    while True:
+        choice = input("\nSelect an option (1 or 2): ").strip()
+        if choice in ["1", "2"]:
+            return choice
+        print("Invalid input. Please enter 1 or 2.")
 
 
-def route_table():
-    """Menampilkan tabel rute halte dan posisi shuttle saat ini."""
-    print('\n========================= JATINANGOR SHUTTLE ROUTE =========================')
-    print('_______________________ CIRCULAR CAMPUS LOOP (3.0 KM) ______________________')
-    print('============================================================================')
-    print('|| No || Stop Name       || Route Mark || Shuttle Status                  ||')
-    print('============================================================================')
+def get_user_location():
+    """
+    INPUT STAGE:
+    Prompts the user to input their current stop location.
+    """
+    clear_screen()
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("                          SELECT YOUR CURRENT LOCATION                          ")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("\n  Route : [Entrance Gate] ---> [GKU 2] ---> [GKU 3] ---> [Entrance Gate]\n")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("\nWhere are you currently located?")
+    print("  1. Entrance Gate")
+    print("  2. GKU 2")
+    print("  3. GKU 3")
+    print("  0. Back to Main Menu")
+
+    while True:
+        user_input = input("\nEnter your location (Entrance Gate / GKU 2 / GKU 3 or 0-3): ").strip().lower()
+
+        if user_input in ["0", "back"]:
+            return -1
+        elif user_input in ["1", "entrance gate"]:
+            return STOPS.index("Entrance Gate")
+        elif user_input in ["2", "gku 2"]:
+            return STOPS.index("GKU 2")
+        elif user_input in ["3", "gku 3"]:
+            return STOPS.index("GKU 3")
+        else:
+            print("Invalid input. Please enter Entrance Gate, GKU 2, GKU 3, or 0 to go back.")
+
+
+def get_bus_nearest_stop(bus_pos):
+    """Finds which bus stop is currently closest to the shuttle's live position."""
+    nearest_stop = STOPS[0]
+    shortest_diff = float("inf")
 
     for i in range(len(STOPS)):
-        dist_away, eta = calculate_eta(shuttle_pos, STOP_POSITIONS[i], shuttle_speed)
-        if eta > 10:
-            status = f"ETA {eta:>4} mins (Walk Advised)"
-        else:
-            status = f"ETA {eta:>4} mins (Arriving Soon)"
-        print(f"|| {i+1:<2} || {STOPS[i]:<15} || {STOP_POSITIONS[i]:>6.1f} km  || {status:<31} ||")
-        time.sleep(0.08)
+        direct_diff = abs(STOP_MARKS[i] - bus_pos)
+        wrap_diff = TOTAL_LOOP_MINS - direct_diff
+        actual_diff = min(direct_diff, wrap_diff)
 
-    print('============================================================================')
-    print(f'Live Telemetry -> Bus: {SHUTTLE_ID} | Current Position: {shuttle_pos:.1f} km | Speed: {shuttle_speed} km/h')
-    print('============================================================================')
+        if actual_diff < shortest_diff:
+            shortest_diff = actual_diff
+            nearest_stop = STOPS[i]
+
+    return nearest_stop
 
 
-def location_page():
-    """Halaman pemilihan lokasi halte pengguna."""
-    clear_screen()
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    print('                          SELECT YOUR CURRENT LOCATION                      ')
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    time.sleep(0.3)
-    route_table()
-    time.sleep(0.3)
-    print('\nMAIN MENU > SELECT LOCATION')
-    print('\nWhere are you currently waiting?')
-    time.sleep(0.15)
-    print('1. Entrance Gate')
-    time.sleep(0.15)
-    print('2. GKU 2')
-    time.sleep(0.15)
-    print('3. GKU 3')
-    time.sleep(0.15)
-    print('0. Back to Main Menu')
-    time.sleep(0.2)
-
-    choice = input('\nEnter number (1-3) or stop name (type 0 for Main Menu): ').strip().lower()
-    return choice
-
-
-def calculate_eta(bus_pos, target_pos, speed):
-    """Menghitung jarak tempuh memutar (km) dan estimasi waktu tiba (menit)."""
-    if target_pos >= bus_pos:
-        distance = target_pos - bus_pos
+def get_bus_next_stop_info(bus_pos):
+    """
+    Identifies the shuttle's next stop on the circular route and
+    calculates the ETA (minutes) to reach that next stop.
+    """
+    if 0.0 <= bus_pos < 2.5:
+        next_stop = "GKU 2"
+        next_stop_mark = 2.5
+        eta_to_next = round(next_stop_mark - bus_pos, 1)
+    elif 2.5 <= bus_pos < 5.5:
+        next_stop = "GKU 3"
+        next_stop_mark = 5.5
+        eta_to_next = round(next_stop_mark - bus_pos, 1)
     else:
-        distance = (TOTAL_LOOP_KM - bus_pos) + target_pos
+        next_stop = "Entrance Gate"
+        next_stop_mark = 0.0
+        eta_to_next = round(TOTAL_LOOP_MINS - bus_pos, 1)
 
-    eta_minutes = (distance / speed) * 60
-    return round(distance, 2), round(eta_minutes, 1)
+    return next_stop, next_stop_mark, eta_to_next
 
 
-def result_page(stop_index):
-    """Menampilkan hasil estimasi arrival dan rekomendasi jalan kaki jika > 10 menit."""
-    stop_name = STOPS[stop_index]
-    target_pos = STOP_POSITIONS[stop_index]
-    distance, eta = calculate_eta(shuttle_pos, target_pos, shuttle_speed)
-
-    # Simpan ke riwayat sesi
-    advice_short = "Walk Recommended" if eta > 10 else "Wait at Stop"
-    check_history.append(f"{stop_name} | Distance: {distance} km | ETA: {eta} mins ({advice_short})")
-
-    clear_screen()
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    print('                        SHUTTLE ARRIVAL ESTIMATE (ETA)                      ')
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    time.sleep(0.3)
-    print(f'\nMAIN MENU > {stop_name.upper()} > ARRIVAL INFO\n')
-    time.sleep(0.2)
-    print('============================================================================')
-    print(f'  Active Shuttle    : {SHUTTLE_ID}')
-    print(f'  Your Location     : {stop_name} (Mark {target_pos} km)')
-    print(f'  Shuttle Position  : {shuttle_pos:.1f} km mark')
-    print(f'  Remaining Distance: {distance} km')
-    print(f'  Estimated Arrival : {eta} minutes')
-    print('----------------------------------------------------------------------------')
-
-    if eta > 10:
-        print('  RECOMMENDATION    : Wait time is MORE than 10 minutes.')
-        print('                      Walking to your destination is recommended!')
+def calculate_travel_between_stops(from_mark, to_mark):
+    """Calculates shuttle travel time (minutes) from one stop to another along the loop."""
+    if to_mark >= from_mark:
+        return round(to_mark - from_mark, 1)
     else:
-        print('  RECOMMENDATION    : Shuttle is arriving within 10 minutes.')
-        print('                      Please wait at the bus stop shelter.')
-
-    print('============================================================================')
-    time.sleep(0.4)
+        return round((TOTAL_LOOP_MINS - from_mark) + to_mark, 1)
 
 
-def view_route_page():
-    """Halaman khusus melihat tabel rute langsung tanpa memilih halte."""
+def display_simulation_output(user_stop_idx, bus_pos):
+    """
+    PROCESS & OUTPUT STAGE:
+    Calculates and displays the shuttle's nearest stop, next stop, ETA to next stop,
+    travel time from next stop to the user's stop, total ETA, and 5-minute threshold advice.
+    """
+    user_stop_name = STOPS[user_stop_idx]
+    user_stop_mark = STOP_MARKS[user_stop_idx]
+
+    # Process shuttle telemetry & ETAs
+    bus_nearest_stop = get_bus_nearest_stop(bus_pos)
+    next_stop_name, next_stop_mark, eta_to_next_stop = get_bus_next_stop_info(bus_pos)
+    eta_next_to_user = calculate_travel_between_stops(next_stop_mark, user_stop_mark)
+    total_eta_to_user = round(eta_to_next_stop + eta_next_to_user, 1)
+
+    status_note = "Better to Walk (> 5 mins)" if total_eta_to_user > 5.0 else "Take Shuttle (<= 5 mins)"
+    session_history.append(
+        f"Your Stop: {user_stop_name} | Bus Near: {bus_nearest_stop} -> Next: {next_stop_name} ({eta_to_next_stop}m) | Total ETA: {total_eta_to_user}m ({status_note})"
+    )
+
     clear_screen()
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    print('                       LIVE CAMPUS ROUTE & STOP STATUS                      ')
-    print('~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~')
-    time.sleep(0.3)
-    route_table()
-    input('\nPress Enter to return to Main Menu...')
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("                        SHUTTLE ARRIVAL ESTIMATE (LIVE)                         ")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("\n  Route : [Entrance Gate] ---> [GKU 2] ---> [GKU 3] ---> [Entrance Gate]")
+    print("--------------------------------------------------------------------------------")
+    print(f"  Your Location                 : {user_stop_name}")
+    print("--------------------------------------------------------------------------------")
+
+    print("\n[LIVE SHUTTLE STATUS]")
+    print(f"  1. Bus is Currently Near      : {bus_nearest_stop}")
+    print(f"  2. Bus Next Stop              : {next_stop_name}")
+    print(f"  3. ETA to Bus Next Stop       : {eta_to_next_stop} minutes")
+
+    print("\n[ESTIMATED ARRIVAL TO YOUR STOP]")
+    print(f"  4. Time ({next_stop_name} -> {user_stop_name}) : {eta_next_to_user} minutes")
+    print(f"  5. Total ETA to {user_stop_name:<13} : {total_eta_to_user} minutes")
+    print("--------------------------------------------------------------------------------")
+
+    if total_eta_to_user > 5.0:
+        print("  RECOMMENDATION                : Total arrival time is MORE than 5 minutes.")
+        print("                                  It is better to WALK to your destination.")
+    else:
+        print("  RECOMMENDATION                : Shuttle will arrive within 5 minutes.")
+        print(f"                                  Better to take the SHUTTLE at {user_stop_name}.")
+
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 
 
 # ==========================================
-# PROGRAM UTAMA
+# MAIN SIMULATION LOOP
 # ==========================================
 def main():
     while True:
-        menu_choice = main_menu()
+        menu_choice = display_main_menu()
 
-        while menu_choice not in ['1', '2', '3']:
-            clear_screen()
-            print('Invalid input!')
-            time.sleep(0.8)
-            print('Please enter 1, 2, or 3.')
-            time.sleep(0.8)
-            menu_choice = main_menu()
-
-        if menu_choice == '3':
+        # Option 2: Exit Program
+        if menu_choice == "2":
             break
 
-        elif menu_choice == '2':
-            view_route_page()
+        # Option 1: Start Estimation Program
+        while True:
+            user_stop_idx = get_user_location()
+            if user_stop_idx == -1:
+                break
 
-        elif menu_choice == '1':
-            while True:
-                loc_input = location_page()
+            live_bus_pos = round(random.uniform(0.1, 7.9), 1)
+            display_simulation_output(user_stop_idx, live_bus_pos)
 
-                if loc_input in ['0', 'back', 'menu']:
-                    break
-                elif loc_input in ['1', 'entrance gate']:
-                    stop_idx = 0
-                elif loc_input in ['2', 'gku 2']:
-                    stop
+            print("\nNext Action:")
+            print("  1. Check Another Location")
+            print("  0. Back to Main Menu")
+            next_action = input("\nSelect an option (1 or 0): ").strip()
+            if next_action == "0":
+                break
+
+    clear_screen()
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print("                 Thank you for using ITB Shuttle Tracker!                       ")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    if session_history:
+        print("\nSession Summary:")
+        for idx, record in enumerate(session_history, start=1):
+            print(f"  {idx}. {record}")
+    print()
+
+
+main()
