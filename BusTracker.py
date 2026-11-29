@@ -6,10 +6,6 @@ TOTAL_LOOP_MINS = 8.0             # Total duration for 1 full circular loop (min
 
 session_history = []
 
-
-# ==========================================
-# HELPER FUNCTIONS (def)
-# ==========================================
 def clear_screen():
     """Clears the terminal screen across macOS, Linux, and Windows."""
     os.system('cls' if os.name == 'nt' else 'clear')
